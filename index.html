@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My AI English Tutor</title>
+<style>
+  body { font-family: Arial, sans-serif; background-color: #121212; color: white; display: flex; flex-direction: column; align-items: center; justify-content: space-between; height: 92vh; margin: 0; padding: 15px; text-align: center; }
+  .avatar-box { width: 150px; height: 150px; background: #1e1e2e; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 4px solid #4CAF50; margin-top: 10px; box-shadow: 0 0 20px rgba(76, 175, 80, 0.4); }
+  .eyes { display: flex; gap: 30px; margin-bottom: 15px; }
+  .eye { width: 20px; height: 20px; background: white; border-radius: 50%; }
+  .mouth { width: 45px; height: 10px; background: #ff5252; border-radius: 10px; transition: height 0.1s; }
+  .speaking .mouth { animation: talk 0.25s infinite alternate; }
+  @keyframes talk { from { height: 8px; width: 40px; } to { height: 32px; width: 50px; border-radius: 50%; } }
+  #chat-box { width: 92%; max-height: 38vh; overflow-y: auto; background: #1e1e1e; padding: 15px; border-radius: 12px; font-size: 16px; line-height: 1.5; }
+  .key-box { display: flex; gap: 8px; width: 92%; }
+  input { flex: 1; padding: 12px; border-radius: 20px; border: 1px solid #4CAF50; background: #222; color: white; font-size: 14px; }
+  button { background-color: #4CAF50; color: white; border: none; padding: 14px 28px; font-size: 18px; border-radius: 30px; cursor: pointer; font-weight: bold; }
+  button.small { padding: 10px 18px; font-size: 14px; }
+  button.listening { background-color: #f44336; }
+</style>
+</head>
+<body>
+  <div class="avatar-box" id="avatar">
+    <div class="eyes"><div class="eye"></div><div class="eye"></div></div>
+    <div class="mouth"></div>
+  </div>
+  
+  <div class="key-box">
+    <input type="password" id="api-input" placeholder="Paste Groq API Key (gsk_...) here">
+    <button class="small" onclick="saveKey()">Save Key</button>
+  </div>
+
+  <div id="chat-box">1. Paste your Groq API Key above & click Save Key.<br>2. Press "Speak" and ask me anything!</div>
+  
+  <button id="mic-btn" onclick="startListening()">🎤 Speak</button>
+
+<script>
+  const chatBox = document.getElementById("chat-box");
+  const avatar = document.getElementById("avatar");
+  const micBtn = document.getElementById("mic-btn");
+  const apiInput = document.getElementById("api-input");
+
+  if(localStorage.getItem("groq_key")) {
+    apiInput.value = localStorage.getItem("groq_key");
+  }
+
+  function saveKey() {
+    localStorage.setItem("groq_key", apiInput.value.trim());
+    chatBox.innerHTML = "✅ Groq Key Saved! Now press <b>Speak</b> and ask anything.";
+  }
+
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const recognition = new SpeechRecognition();
+  recognition.lang = 'en-US';
+
+  function startListening() {
+    recognition.start();
+    micBtn.innerText = "Listening...";
+    micBtn.classList.add("listening");
+  }
+
+  recognition.onresult = async (event) => {
+    const userText = event.results[0][0].transcript;
+    micBtn.innerText = "🎤 Speak";
+    micBtn.classList.remove("listening");
+    chatBox.innerHTML = `<b>You:</b> ${userText}<br><br><i>Thinking...</i>`;
+    await askAI(userText);
+  };
+
+  recognition.onerror = (e) => {
+    micBtn.innerText = "🎤 Speak";
+    micBtn.classList.remove("listening");
+    chatBox.innerHTML = "Mic Error: " + e.error;
+  };
+
+  async function askAI(question) {
+    const key = localStorage.getItem("groq_key") || apiInput.value.trim();
+    if(!key) { chatBox.innerHTML = "Please paste your Groq API Key above first!"; return; }
+    try {
+      const response = await fetch("https://groq.com", {
+        method: "POST",
+        headers: { 
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${key}`
+        },
+        body: JSON.stringify({
+          model: "llama-3.3-70b-versatile",
+          messages: [
+            { role: "system", content: "You are a friendly, helpful AI English tutor. Answer clearly in simple English (2-3 sentences). If the user made a grammar mistake, gently correct it first." },
+            { role: "user", content: question }
+          ]
+        })
+      });
+      const data = await response.json();
+      if (data.error) { chatBox.innerHTML = `<b>API Error:</b> ${data.error.message}`; return; }
+      const aiReply = data.choices[0].message.content;
+      chatBox.innerHTML = `<b>You:</b> ${question}<br><br><b>AI:</b> ${aiReply}`;
+      speakText(aiReply);
+    } catch (error) {
+      chatBox.innerHTML = `<b>Error:</b> ${error.message}`;
+    }
+  }
+
+  function speakText(text) {
+    const cleanText = text.replace(/[*#]/g, '');
+    const speech = new SpeechSynthesisUtterance(cleanText);
+    speech.lang = 'en-US';
+    speech.onstart = () => avatar.classList.add("speaking");
+    speech.onend = () => avatar.classList.remove("speaking");
+    window.speechSynthesis.speak(speech);
+  }
+</script>
+</body>
+</html>
