@@ -125,7 +125,8 @@ async function send(bl){
 }
 function say(t){
   sp=true;if(ms)ms.getAudioTracks().forEach(x=>x.enabled=false);window.speechSynthesis.cancel();clearInterval(ka);
-  const cl=t.replace(/[*#_~`]/g,"").trim(),pt=cl.split(/(?<=[.!?।])\s+/).filter(Boolean),ml=/[\u0D00-\u0D7F]/.test(cl);
+    const cl=t.replace(/[*#_~`]/g,"").trim(),pt=cl.split(/(?<=[.!?])\s+/).filter(Boolean),ml=/[\u0D00-\u0D7F]/.test(cl);
+
   let i=0;av.classList.add("speaking");
   tm=setInterval(()=>{const o=Math.floor(Math.random()*6)+90;m.setAttribute("d","M174,88 Q180,"+o+" 186,88 Q180,87 174,88 Z");},110);
   ka=setInterval(()=>{if(window.speechSynthesis.speaking){window.speechSynthesis.pause();window.speechSynthesis.resume();}},3000);
