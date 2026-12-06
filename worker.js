@@ -132,3 +132,10 @@ function say(t){
   function nx(){
     if(i>=pt.length){av.classList.remove("speaking");clearInterval(tm);clearInterval(ka);m.setAttribute("d","M174,88 Q180,90 186,88 Q180,89 174,88 Z");
       setTimeout(()=>{if(ms)ms.getAudioTracks().forEach(x=>x.enabled=true);sp=false;},500);return;}
+    const u=new SpeechSynthesisUtterance(pt[i++]);u.lang=ml?"ml-IN":"en-US";u.rate=.95;u.onend=nx;u.onerror=nx;window.speechSynthesis.speak(u);
+  }nx();
+}
+</script></body></html>`;
+    return new Response(html, { headers: { "Content-Type": "text/html;charset=UTF-8" } });
+  }
+};
