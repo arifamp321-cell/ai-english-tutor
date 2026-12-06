@@ -1,3 +1,4 @@
+
 export default {
   async fetch(request) {
     if (request.method === "POST") {
